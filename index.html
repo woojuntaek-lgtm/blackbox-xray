@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151a22">
+<title>블랙박스 해부실</title>
+<meta name="description" content="정확도 99.6%가 한 달 만에 69%로? — 설명 가능한 인공지능(XAI): 블랙박스와 화이트박스, LIME, 섀플리 값과 SHAP, 부분집합의 폭발, 지름길을 배운 모델 찾아내기, 설명 요구권과 EU 인공지능법, 클라우드와 엣지 배포, 데이터 드리프트 감시를 손으로 체험하는 앱">
+<style>
+:root{--bg:#151a22;--card:#1c232e;--card2:#25303d;--fg:#eff3f8;--mut:#a3b0c2;--line:#33425a;
+--a:#7cc4ff;--b:#ff9b5c;--ok:#6fdc9a;--bad:#ff7d7d;--gold:#ffd166;--pur:#b79cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.55}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:1.2rem;margin:6px 0}
+h1 small{display:block;font-size:.76rem;color:var(--mut);font-weight:400}
+.tabs{display:flex;gap:5px;margin:10px 0}
+.tabs button{flex:1;padding:9px 2px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;font-size:.82rem;font-weight:600}
+.tabs button.on{background:#24406e;color:#fff;border-color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+h2{font-size:1rem;margin:2px 0 8px}
+.note{font-size:.86rem;color:var(--mut);margin:8px 0 0}
+.note b{color:var(--fg)}
+.btn{padding:11px 14px;border-radius:12px;border:0;background:linear-gradient(135deg,#2f6fd0,#7cc4ff);color:#fff;font-weight:800;font-size:.95rem;flex:1}
+.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--fg);font-weight:700}
+.btn.sm{flex:none;padding:7px 11px;font-size:.82rem}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:8px}
+.pill{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.84rem}
+.pill.on{border-color:var(--gold);background:#4a3e1a;color:#fff}
+.lbl{font-size:.8rem;color:var(--mut)}
+canvas{display:block;width:100%;border-radius:12px;background:#10141b;margin-top:8px;touch-action:none}
+.say{background:#16304c;border-left:3px solid var(--a);border-radius:8px;padding:9px 11px;font-size:.92rem;margin-top:10px}
+.say b{color:#fff}
+.say.q{border-left-color:var(--b);background:#2e2118}
+.res{margin-top:10px;font-size:.92rem;border-radius:10px;padding:10px 12px}
+.res.g{background:#16352a;border:1px solid #2f7a52}
+.res.r{background:#3a1d1d;border:1px solid #8a3a3a}
+.res.y{background:#3a3218;border:1px solid #8a7a3a}
+.code{background:#0f131a;border:1px solid #26324a;border-radius:10px;padding:9px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.65;white-space:pre;overflow-x:auto;margin-top:8px}
+.code .k{color:#ff9bd2}.code .s{color:#a5e38a}.code .c{color:#6b7a90}.code .n{color:#ffd166}.code .f{color:#7cc4ff}
+.out{background:#0b0e13;border-radius:10px;padding:8px 11px;margin-top:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+.out .p{color:#6b7a90}.out .o{color:#6fdc9a}.out .w{color:#ffd166}.out .e{color:#ff7d7d}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.opts button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.92rem}
+.opts button.right{border-color:#6fdc9a;background:#16352a}
+.opts button.wrong{border-color:#ff7d7d;background:#3a1d1d}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.stats div{background:var(--card2);border-radius:10px;padding:7px 6px;text-align:center;font-size:.74rem;color:var(--mut)}
+.stats div b{display:block;font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
+.sl{display:grid;grid-template-columns:84px 1fr 54px;gap:8px;align-items:center;font-size:.84rem;margin-top:6px}
+.sl b{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}
+input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#10141b;color:var(--fg);font-size:.92rem}
+.sum3{margin-top:12px;background:linear-gradient(135deg,#1d3358,#3a2a5a);border-radius:14px;padding:12px 14px}
+.sum3 ol{margin:4px 0;padding-left:20px;font-size:.92rem}
+.mine{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mine div{display:flex;justify-content:space-between;gap:8px;background:var(--card2);border-radius:10px;padding:8px 10px;font-size:.88rem}
+.mine button{border:0;background:none;color:var(--mut);font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--mut);font-size:.78rem;margin-top:18px}
+footer a{color:var(--mut)}
+.tw{overflow-x:auto;margin-top:8px;border-radius:10px;border:1px solid #26324a}
+table.df{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums;background:#0f131a}
+table.df th,table.df td{padding:6px 8px;text-align:center;border-bottom:1px solid #222b38}
+table.df thead th{background:#1a2230;color:#a3b0c2}
+.ax{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.ax button{padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.8rem}
+.mat{display:inline-grid;gap:2px 10px;padding:4px 8px;border-left:2px solid #6b7a90;border-right:2px solid #6b7a90;border-radius:4px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;text-align:right;vertical-align:middle}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:.9rem}
+.rt{border-collapse:collapse;margin:8px auto 0;font-variant-numeric:tabular-nums}
+.rt th,.rt td{width:46px;height:38px;text-align:center;border:1px solid #26324a;font-size:.88rem}
+.rt th{background:#1a2230;color:#a3b0c2;font-size:.74rem;font-weight:600}
+.rt td.b{color:#5a6b85}
+.rt td.f{color:#ffd166;font-weight:800;background:#3a3218}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.flow button{flex:1 1 30%;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.8rem}
+.flow button.on{border-color:var(--gold);background:#4a3e1a}
+.rep{background:#fff;color:#222;border-radius:10px;padding:12px;margin-top:8px;font-size:.82rem}
+.rep h3{margin:0 0 6px;font-size:1rem}
+.rep table{border-collapse:collapse;font-size:.78rem}
+.rep td,.rep th{border:1px solid #ccc;padding:3px 6px}
+.rep img{max-width:100%;display:block;margin-top:6px}
+.dash{background:#0f131a;border:1px solid #26324a;border-radius:10px;padding:10px;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kpi div{background:#1a2230;border-radius:8px;padding:8px;text-align:center;font-size:.72rem;color:#a3b0c2}
+.kpi b{display:block;font-size:1.15rem;color:#eff3f8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔬 블랙박스 해부실<small>정확도 99.6%가 한 달 만에 69%로? — 설명 가능한 인공지능</small></h1>
+<div class="tabs">
+  <button class="on" data-tab="t1">① 블랙박스</button>
+  <button data-tab="t2">② 설명 기법</button>
+  <button data-tab="t3">③ 지름길</button>
+  <button data-tab="t4">④ 배포·감시</button>
+</div>
+
+<!-- ① -->
+<section id="tab-t1">
+  <div class="card">
+    <h2>🏭 첫 장면: 기판 불량 판정 AI</h2>
+    <p class="note" style="margin-top:0">온도·압력·진동·검사 라인 번호 → 랜덤 포레스트 200그루. 원고 실험의 숫자입니다.</p>
+    <div class="row" style="margin-top:8px"><button class="pill on" data-hk="test">시험 데이터</button><button class="pill" data-hk="new">다음 달 데이터</button></div>
+    <canvas id="hkCv"></canvas>
+    <div id="hkMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>⚖️ 정확도와 해석력의 맞바꿈</h2>
+    <canvas id="wbCv"></canvas>
+    <div class="row" style="margin-top:6px"><button class="pill on" data-wb="white">화이트박스</button><button class="pill" data-wb="black">블랙박스</button></div>
+    <div id="wbBox"></div>
+  </div>
+</section>
+
+<!-- ② -->
+<section id="tab-t2" hidden>
+  <div class="card">
+    <h2>🔍 LIME: 가까이서 보면 직선</h2>
+    <p class="note" style="margin-top:0">구불구불한 블랙박스 f(x). 설명할 점을 고르고, 주변을 흔든 가상 데이터(점)에 가까울수록 큰 가중치를 주어 직선을 맞춥니다.</p>
+    <div class="sl"><span>설명할 점</span><input type="range" id="lmX" min="0.05" max="0.95" step="0.01" value="0.62"><b id="lmXv">0.62</b></div>
+    <div class="sl"><span>흔드는 폭</span><input type="range" id="lmW" min="0.01" max="0.4" step="0.01" value="0.03"><b id="lmWv">0.03</b></div>
+    <div class="row" style="margin-top:6px"><button class="btn sec sm" id="lmNew">다시 흔들기</button></div>
+    <canvas id="lmCv"></canvas>
+    <div class="out" id="lmOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>🤝 섀플리 값: 기여만큼 공정하게</h2>
+    <p class="note" style="margin-top:0">특성 A·B 두 선수. 아무도 없으면 0. 성과를 바꿔 보세요.</p>
+    <div class="sl"><span>A만</span><input type="range" id="shA" min="0" max="50" value="10"><b id="shAv">10</b></div>
+    <div class="sl"><span>B만</span><input type="range" id="shB" min="0" max="50" value="20"><b id="shBv">20</b></div>
+    <div class="sl"><span>A와 B</span><input type="range" id="shAB" min="0" max="80" value="40"><b id="shABv">40</b></div>
+    <canvas id="shCv"></canvas>
+    <div class="out" id="shOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>❓ 퀴즈 ① 없음 0, A만 10, B만 20, 둘 다 40. A의 섀플리 값은?</h2>
+    <div class="opts" id="q1"><button data-a="a">10</button><button data-a="b">15</button><button data-a="c">20</button></div>
+    <div id="q1Msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>💥 조합이 폭발하는 이유</h2>
+    <div class="sl"><span>특성 수 n</span><input type="range" id="exN" min="1" max="30" value="20"><b id="exNv">20</b></div>
+    <canvas id="exCv"></canvas>
+    <div class="out" id="exOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>❓ 퀴즈 ② 특성 20개로 만들 수 있는 부분집합은 모두 몇 개?</h2>
+    <div class="opts" id="q2"><button data-a="a">400개</button><button data-a="b">약 100만 개</button><button data-a="c">20! 개</button></div>
+    <div id="q2Msg"></div>
+  </div>
+</section>
+
+<!-- ③ -->
+<section id="tab-t3" hidden>
+  <div class="card">
+    <h2>🧪 직접 해부: 지름길을 배운 모델</h2>
+    <p class="note" style="margin-top:0">앱이 만든 가상 공장 데이터. 학습 기간에는 불량품 대부분이 <b>3번 라인</b>에서, 다음 달에는 라인 배정이 고르게. 로지스틱 회귀를 브라우저에서 학습하고, 섀플리 값은 특성 4개의 부분집합 16개를 모두 따져 <b>정확히</b> 계산합니다.</p>
+    <div class="row"><button class="pill on" data-ln="1">라인 번호 넣고 학습</button><button class="pill" data-ln="0">라인 번호 빼고 재학습</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="xpRun">새 데이터로 다시 ▶</button></div>
+    <div class="stats"><div>시험 정확도<b id="xpA">-</b></div><div>다음 달 정확도<b id="xpB">-</b></div><div>다음 달 검출률<b id="xpC">-</b></div></div>
+    <canvas id="xpCv"></canvas>
+    <div id="xpMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🌊 폭포 그림: 3번 라인 정상품 하나</h2>
+    <p class="note" style="margin-top:0">평균 예측값에서 출발해 특성별 섀플리 값을 더하면 그 예측값이 정확히 됩니다.</p>
+    <canvas id="wfCv"></canvas>
+    <div class="out" id="wfOut"></div>
+    <p class="note">원고(트리 SHAP, 랜덤 포레스트): 0.097 + 온도 −0.014 + 압력 +0.003 + 진동 −0.063 + 라인 +0.782 = <b>0.805</b>. 평균 |SHAP| 라인 0.136 · 진동 0.045 · 온도 0.012 · 압력 0.002.</p>
+  </div>
+
+  <div class="card">
+    <h2>🆚 LIME과 SHAP, 언제 무엇을</h2>
+    <div class="tw"><table class="df"><thead><tr><th></th><th>LIME</th><th>SHAP</th></tr></thead><tbody>
+      <tr><th>원리</th><td>주변을 흔들어 직선으로 흉내</td><td>게임 이론으로 기여 나누기</td></tr>
+      <tr><th>속도</th><td style="color:#6fdc9a">대체로 빠름</td><td style="color:#ff9b5c">조합 때문에 느림</td></tr>
+      <tr><th>일관성</th><td style="color:#ff9b5c">표본 따라 흔들림</td><td style="color:#6fdc9a">같은 입력 → 같은 설명</td></tr>
+      <tr><th>합</th><td>예측값과 꼭 맞지 않음</td><td style="color:#6fdc9a">더하면 예측값</td></tr>
+      <tr><th>어울림</th><td>빠르게 감 잡기</td><td>근거를 엄밀하게 남기기</td></tr>
+    </tbody></table></div>
+    <div class="say q">어느 쪽이든 설명은 모델이 <b>무엇을 보았는지</b> 알려 줄 뿐, 그것이 <b>진짜 원인인지</b>는 사람이 확인해야 합니다.</div>
+  </div>
+
+  <div class="card">
+    <h2>📜 설명이 의무가 되는 곳</h2>
+    <div class="row"><button class="pill on" data-lw="gdpr">EU 개인정보 보호 규정</button><button class="pill" data-lw="ai">EU 인공지능법</button><button class="pill" data-lw="fac">공장에서는</button></div>
+    <div id="lwBox"></div>
+  </div>
+</section>
+
+<!-- ④ -->
+<section id="tab-t4" hidden>
+  <div class="card">
+    <h2>☁️ 클라우드 vs 📟 엣지</h2>
+    <p class="note" style="margin-top:0">컨베이어 위 기판이 판정 구간을 지나는 시간 안에 답해야 합니다. (지연 시간은 설명용 예시 값)</p>
+    <div class="sl"><span>기판 간격(ms)</span><input type="range" id="cvT" min="20" max="500" step="10" value="100"><b id="cvTv">100</b></div>
+    <canvas id="ceCv"></canvas>
+    <div id="ceMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>📉 데이터 드리프트 감시</h2>
+    <p class="note" style="margin-top:0">③의 모델을 12개월 동안 운영. 6개월째부터 라인 배정이 조금씩 고르게 바뀝니다 (가상 데이터, 브라우저에서 매달 직접 계산). 기준선을 정해 보세요.</p>
+    <div class="sl"><span>재학습 기준</span><input type="range" id="drTh" min="70" max="98" value="90"><b id="drThv">90%</b></div>
+    <canvas id="drCv"></canvas>
+    <div id="drMsg"></div>
+    <div class="say">감시 → 기준 넘으면 재학습 → <b>재학습한 모델도 SHAP으로 다시 들여다보기</b>. 원인이 아닌 특성이 앞에 서 있으면 빼거나 데이터를 다시 모읍니다 — 하나의 고리로 돌아야 살아 있는 시스템.</div>
+  </div>
+
+  <div class="card">
+    <h2>🐍 코드: 설명하고 배포하기</h2>
+    <div class="code"><span class="k">import</span> shap, joblib
+explainer = shap.<span class="f">TreeExplainer</span>(rf)                 <span class="c"># 나무 모델용 — 정확하고 빠름</span>
+sv = explainer(X_new)
+shap.plots.<span class="f">bar</span>(sv[:, :, <span class="n">1</span>])                       <span class="c"># 특성별 평균 |SHAP|</span>
+shap.plots.<span class="f">waterfall</span>(sv[<span class="n">0</span>, :, <span class="n">1</span>])                 <span class="c"># 예측 하나의 폭포 그림</span>
+
+<span class="k">from</span> lime.lime_tabular <span class="k">import</span> LimeTabularExplainer
+lime = <span class="f">LimeTabularExplainer</span>(X_train.values, feature_names=cols)
+lime.<span class="f">explain_instance</span>(X_new.values[<span class="n">0</span>], rf.predict_proba).<span class="f">as_list</span>()
+
+joblib.<span class="f">dump</span>(rf, <span class="s">'model.joblib'</span>)                      <span class="c"># 파일로 저장</span>
+<span class="c"># API 서버 (FastAPI)</span>
+<span class="k">from</span> fastapi <span class="k">import</span> FastAPI
+app = <span class="f">FastAPI</span>(); model = joblib.<span class="f">load</span>(<span class="s">'model.joblib'</span>)
+@app.<span class="f">post</span>(<span class="s">'/predict'</span>)
+<span class="k">def</span> <span class="f">predict</span>(x: <span class="f">dict</span>):
+    p = model.<span class="f">predict_proba</span>([[x[k] <span class="k">for</span> k <span class="k">in</span> cols]])[<span class="n">0</span>, <span class="n">1</span>]
+    <span class="k">return</span> {<span class="s">'불량확률'</span>: <span class="f">float</span>(p)}</div>
+  </div>
+
+  <div class="card">
+    <h2>📌 세 줄 정리</h2>
+    <div class="sum3"><ol>
+      <li>블랙박스 모델은 정확해도 이유를 말하지 않으니, 숨은 <b>지름길과 편향</b>은 설명으로 찾아야 한다.</li>
+      <li><b>LIME</b>은 예측 주변을 직선으로 흉내 내고, <b>SHAP</b>은 모든 조합의 기여를 공정하게 나눠 예측값을 정확히 쪼갠다.</li>
+      <li>배포한 모델은 <b>드리프트를 감시</b>하고, <b>재학습과 설명</b>을 함께 돌린다.</li>
+    </ol></div>
+  </div>
+
+  <div class="card">
+    <h2>🤔 생각해 볼 질문</h2>
+    <p class="note" style="margin-top:0">이유를 듣지 못한 채 결과만 받아들인 <b>자동 판정</b>은? 그 판정이 원인이 아닌 <b>지름길</b>을 보고 있었다면 어떻게 알 수 있을까요? (이 기기에만 저장)</p>
+    <div class="row" style="margin-top:8px"><input type="text" id="myIn" maxlength="70" placeholder="예: 서류 자동 탈락 → 무엇을 근거로 했는지 물어보기"><button class="btn sm" id="myAdd">추가</button></div>
+    <div class="mine" id="mine"></div>
+  </div>
+</section>
+
+<footer>© 2026 정필 수심명 · <a href="https://blog.naver.com/omyman" target="_blank" rel="noopener">blog.naver.com/omyman</a><br>지능 13 부록 · 인터넷 없이 동작</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800);}
+let touched=false;document.addEventListener('pointerdown',()=>{touched=true;},{once:true,capture:true});
+const vib=n=>{if(!touched)return;try{navigator.vibrate&&navigator.vibrate(n);}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function prep(cv,ratio){const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth||320,h=Math.round(w*ratio);
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return{c,w,h};}
+function T(c,s,x,y,col,size,al,bl,wt){c.fillStyle=col;c.font=`${wt||''} ${size||12}px -apple-system,"Malgun Gothic",sans-serif`;c.textAlign=al||'center';c.textBaseline=bl||'middle';c.fillText(s,x,y);}
+function single(sel,attr,fn){$$(sel).forEach(b=>b.onclick=()=>{$$(sel).forEach(x=>x.classList.toggle('on',x===b));vib(8);fn(b.dataset[attr]);});}
+function quiz(id,ans,fn){$$(`#${id} button`).forEach(b=>b.onclick=()=>{const ok=b.dataset.a===ans;$$(`#${id} button`).forEach(x=>x.className=x.dataset.a===ans?'right':x===b?'wrong':'');vib(ok?[30,40,60]:80);$(`#${id}Msg`).innerHTML=fn(ok);});}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function rr(c,x,y,w,h,r){r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function arrow(c,x0,y0,x1,y1,col,lw){const a=Math.atan2(y1-y0,x1-x0);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw||2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-6*Math.cos(a),y1-6*Math.sin(a));c.stroke();c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-9*Math.cos(a-.45),y1-9*Math.sin(a-.45));c.lineTo(x1-9*Math.cos(a+.45),y1-9*Math.sin(a+.45));c.closePath();c.fill();}
+const CA='#7cc4ff',CB='#ff9b5c',GO='#ffd166',OK='#6fdc9a',BAD='#ff7d7d',PU='#b79cff',MU='#a3b0c2',FG='#eff3f8';
+const f2=(v,d=2)=>(+v).toFixed(d);const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+
+const pct=v=>(v*100).toFixed(0)+'%';
+
+/* ===== ① ===== */
+let hkM='test';
+function hkDraw(){const{c,w,h}=prep($('#hkCv'),hkM==='new'?.95:.55);const top=hkM==='new'?h*.55:h;const L=40,R=w-12,Tp=24,B=top-28,Y=v=>B-(B-Tp)*v;
+  [0,.5,1].forEach(v=>{c.strokeStyle='#1e2633';c.beginPath();c.moveTo(L,Y(v));c.lineTo(R,Y(v));c.stroke();T(c,(v*100)+'%',L-4,Y(v),'#5a6b85',9,'right');});
+  const yb=Y(.916);c.strokeStyle=GO;c.setLineDash([4,4]);c.beginPath();c.moveTo(L,yb);c.lineTo(R,yb);c.stroke();c.setLineDash([]);T(c,'모두 "정상"이라고만 해도 91.6%',R,10,GO,9.5,'right','middle','700');
+  const vals=hkM==='test'?[[.996,'정확도',OK],[.96,'불량 검출률',OK]]:[[.694,'정확도',BAD],[.262,'불량 검출률',BAD]];const bw=(R-L)/2;
+  vals.forEach(([v,l,col],i)=>{const x=L+i*bw+bw*.22;c.fillStyle=col;rr(c,x,Y(v),bw*.56,B-Y(v),6);c.fill();T(c,f2(v*100,1)+'%',x+bw*.28,Y(v)-10,col,14,'center','middle','800');T(c,l,x+bw*.28,B+14,MU,10);});
+  if(hkM==='new'){const y0=top+10,cw=(w-60)/2,ch=(h-y0-30)/2;T(c,'실제 불량',30+cw*.5+20,y0+4,MU,10);T(c,'실제 정상',30+cw*1.5+24,y0+4,MU,10);
+    [[22,'맞게 잡음',OK],[244,'오경보',BAD],[62,'놓침',BAD],[672,'맞게 통과',OK]].forEach(([n,l,col],k)=>{const i=k>>1,j=k&1,x=40+j*(cw+6),y=y0+14+i*(ch+6);c.fillStyle=col+'26';rr(c,x,y,cw,ch,8);c.fill();c.strokeStyle=col;c.lineWidth=k===1?3:1.2;c.stroke();T(c,`${n}개`,x+cw/2,y+ch/2-8,FG,15,'center','middle','800');T(c,l,x+cw/2,y+ch/2+12,col,10,'center','middle','700');});
+    c.save();c.translate(16,y0+14+ch/2);c.rotate(-Math.PI/2);T(c,'"불량" 판정',0,0,MU,9);c.restore();c.save();c.translate(16,y0+20+ch*1.5);c.rotate(-Math.PI/2);T(c,'"정상" 판정',0,0,MU,9);c.restore();}
+  $('#hkMsg').innerHTML=hkM==='test'?'<div class="res g">시험 데이터에서 정확도 <b>99.6%</b>, 불량 검출률 <b>96.0%</b>. 이 정도면 바로 현장에 써도 될 것 같습니다…</div>':'<div class="res r">다음 달 정확도 <b>69.4%</b> — 모두 "정상"이라고만 해도 나오는 91.6%보다 낮고, 검출률은 <b>26.2%</b>. 오경보 <b>244개</b>가 쏟아졌습니다. 같은 모델이 한 달 만에 무너진 이유는? → ③ 탭<br><span style="color:#a3b0c2;font-size:.8rem">표는 1,000개 기준으로 원고 숫자(69.4%, 26.2%, 오경보 244개, 불량 8.4%)를 맞춰 본 것</span></div>';}
+single('[data-hk]','hk',v=>{hkM=v;hkDraw();});
+const WB={white:'<div class="res g"><b>화이트박스</b> — 선형 회귀, 결정 나무 하나. 계수와 가지를 그대로 읽으면 판단 이유가 보입니다. 대신 복잡한 패턴은 잘 못 잡습니다.</div>',black:'<div class="res y"><b>블랙박스</b> — 딥러닝, 랜덤 포레스트 같은 앙상블. 정확도는 높지만 수많은 가중치와 나무가 얽혀 이유를 따라갈 수 없습니다. 정확도 99%의 AI가 "라인을 멈추라"고 하는데 이유를 못 댄다면 — 현장 책임자는 스위치를 내리기 어렵습니다. 숨은 오류와 편향은 정확도 숫자만으로는 보이지 않습니다.</div>'};let wbM='white';
+function wbDraw(){const{c,w,h}=prep($('#wbCv'),.6);const L=36,R=w-14,Tp=14,B=h-30;c.strokeStyle='#5a6b85';c.lineWidth=1.5;arrow(c,L,B,R,B,'#5a6b85',1.5);arrow(c,L,B,L,Tp,'#5a6b85',1.5);T(c,'해석력 →',R,B+16,MU,10,'right');c.save();c.translate(14,(Tp+B)/2);c.rotate(-Math.PI/2);T(c,'정확도 →',0,0,MU,10);c.restore();
+  const P=[['선형 회귀',.9,.35,'white'],['결정 나무',.75,.5,'white'],['랜덤 포레스트',.3,.82,'black'],['딥러닝',.12,.92,'black']];P.forEach(([n,ix,ac,k])=>{const x=L+(R-L)*ix,y=B-(B-Tp)*ac,on=k===wbM;c.fillStyle=on?(k==='white'?OK:CB):'#33425a';c.beginPath();c.arc(x,y,on?8:6,0,7);c.fill();T(c,n,x+(ix>.5?-12:12),y-14,on?FG:'#5a6b85',11,ix>.5?'right':'left','middle','700');});
+  c.strokeStyle='#5a6b85';c.setLineDash([3,4]);c.beginPath();c.moveTo(L+(R-L)*.08,B-(B-Tp)*.95);c.quadraticCurveTo(L+(R-L)*.5,B-(B-Tp)*.7,L+(R-L)*.95,B-(B-Tp)*.3);c.stroke();c.setLineDash([]);T(c,'(개념도)',R,Tp+4,'#5a6b85',9,'right');$('#wbBox').innerHTML=WB[wbM];}
+single('[data-wb]','wb',v=>{wbM=v;wbDraw();});
+
+/* ===== ② LIME ===== */
+const bb=x=>.5+.25*Math.sin(9*x)+.12*Math.sin(23*x+1)*x;let lmSeed=1;
+function lmDraw(){const x0=+$('#lmX').value,wd=+$('#lmW').value;$('#lmXv').textContent=x0.toFixed(2);$('#lmWv').textContent=wd.toFixed(2);const r=rng(lmSeed);const P=[];for(let i=0;i<50;i++){const x=Math.min(1,Math.max(0,x0+wd*gauss(r)));const d=(x-x0)/wd;P.push([x,bb(x),Math.exp(-d*d/2)]);}
+  let sw=0,sx=0,sy=0,sxx=0,sxy=0;P.forEach(([x,y,wt])=>{sw+=wt;sx+=wt*x;sy+=wt*y;sxx+=wt*x*x;sxy+=wt*x*y;});const b=(sw*sxy-sx*sy)/(sw*sxx-sx*sx),a=(sy-b*sx)/sw;const tr=(bb(x0+1e-5)-bb(x0-1e-5))/2e-5;
+  const{c,w,h}=prep($('#lmCv'),.62);const L=30,R=w-10,Tp=10,B=h-22,X=x=>L+(R-L)*x,Y=y=>B-(B-Tp)*(y-.0)/1.0;
+  [0,.5,1].forEach(v=>{c.strokeStyle='#1e2633';c.beginPath();c.moveTo(L,Y(v));c.lineTo(R,Y(v));c.stroke();T(c,String(v),L-4,Y(v),'#5a6b85',9,'right');});
+  c.fillStyle='rgba(255,209,102,.07)';c.fillRect(X(Math.max(0,x0-2*wd)),Tp,X(Math.min(1,x0+2*wd))-X(Math.max(0,x0-2*wd)),B-Tp);
+  c.strokeStyle=CA;c.lineWidth=2;c.beginPath();for(let i=0;i<=300;i++){const x=i/300;i?c.lineTo(X(x),Y(bb(x))):c.moveTo(X(x),Y(bb(x)));}c.stroke();
+  P.forEach(([x,y,wt])=>{c.fillStyle=`rgba(255,155,92,${.25+.75*wt})`;c.beginPath();c.arc(X(x),Y(y),2+3*wt,0,7);c.fill();});
+  const xa=Math.max(0,x0-3*wd),xb=Math.min(1,x0+3*wd);c.strokeStyle=GO;c.lineWidth=2.5;c.beginPath();c.moveTo(X(xa),Y(a+b*xa));c.lineTo(X(xb),Y(a+b*xb));c.stroke();c.fillStyle=FG;c.beginPath();c.arc(X(x0),Y(bb(x0)),5,0,7);c.fill();T(c,'파랑 = 블랙박스, 노랑 = LIME 직선',R,Tp+4,MU,9,'right');
+  $('#lmOut').innerHTML=`설명할 점 x = ${x0.toFixed(2)}, 블랙박스 예측 ${f2(bb(x0),3)}\nLIME 직선 기울기 = <span class="w">${f2(b,2)}</span>   <span class="p"># 이 계수가 "설명"</span>\n그 점의 실제 기울기 = ${f2(tr,2)}${Math.abs(b-tr)>Math.max(.3,Math.abs(tr)*.3)?'  <span class="e">← 많이 다름: 흔드는 폭이 너무 넓음</span>':'  <span class="o">← 가까움</span>'}\n<span class="p">모델 내부를 열지 않고 입력과 출력만 사용 — 대신 흔드는 방식에 따라 설명이 달라짐</span>`;}
+['#lmX','#lmW'].forEach(id=>$(id).oninput=lmDraw);$('#lmNew').onclick=()=>{lmSeed++;lmDraw();vib(8);};
+
+/* 섀플리 2인 */
+function shDraw(){const a=+$('#shA').value,b=+$('#shB').value,ab=+$('#shAB').value;$('#shAv').textContent=a;$('#shBv').textContent=b;$('#shABv').textContent=ab;const pa=(a+(ab-b))/2,pb=(b+(ab-a))/2;
+  const{c,w,h}=prep($('#shCv'),.5);const L=90,R=w-14,mx=Math.max(ab,a,b,1)*1.1,X=v=>L+(R-L)*Math.max(v,0)/mx;const rows=[['A 먼저 → B',[[a,CA,'A'],[ab-a,CB,'B']]],['B 먼저 → A',[[b,CB,'B'],[ab-b,CA,'A']]]];
+  rows.forEach(([n,segs],i)=>{const y=16+i*42;T(c,n,L-8,y+12,MU,10,'right');let s=0;segs.forEach(([v,col,l])=>{c.fillStyle=col;c.fillRect(X(s),y,X(s+v)-X(s),24);T(c,`${l} +${v}`,(X(s)+X(s+v))/2,y+12,'#10141b',11,'center','middle','800');s+=v;});});
+  const y=16+2*42+8;T(c,'섀플리 값',L-8,y+12,GO,10,'right','middle','700');c.fillStyle=CA;c.fillRect(X(0),y,X(pa)-X(0),24);c.fillStyle=CB;c.fillRect(X(pa),y,X(pa+pb)-X(pa),24);T(c,`A ${pa}`,(X(0)+X(pa))/2,y+12,'#10141b',11,'center','middle','800');T(c,`B ${pb}`,(X(pa)+X(pa+pb))/2,y+12,'#10141b',11,'center','middle','800');
+  $('#shOut').innerHTML=`φ(A) = [ (${a} − 0) + (${ab} − ${b}) ] / 2 = <span class="w">${pa}</span>\nφ(B) = [ (${b} − 0) + (${ab} − ${a}) ] / 2 = <span class="w">${pb}</span>\n합 = ${pa+pb} = 둘 다 있을 때 ${ab}  <span class="o">✓ 남김없이 나눠짐</span>`;}
+['#shA','#shB','#shAB'].forEach(id=>$(id).oninput=shDraw);
+quiz('q1','b',ok=>`<div class="res ${ok?'g':'r'}">${ok?'정답!':'아쉬워요.'} 정답은 <b>15</b>. A가 먼저 들어오면 0 → 10, <b>+10</b>. B 다음에 들어오면 20 → 40, <b>+20</b>. 두 순서의 평균 15. B는 (20 + 30)/2 = <b>25</b>. 15 + 25 = 40 — 둘 다 있을 때의 성과와 정확히 같습니다.</div>`);
+function exDraw(){const n=+$('#exN').value;$('#exNv').textContent=n;const lf=k=>{let s=0;for(let i=2;i<=k;i++)s+=Math.log10(i);return s;};const{c,w,h}=prep($('#exCv'),.5);const L=40,R=w-12,Tp=12,B=h-22,X=k=>L+(R-L)*(k-1)/29,Y=v=>B-(B-Tp)*v/33;
+  [0,10,20,30].forEach(v=>{c.strokeStyle='#1e2633';c.beginPath();c.moveTo(L,Y(v));c.lineTo(R,Y(v));c.stroke();T(c,'10'+String(v).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join(''),L-4,Y(v),'#5a6b85',9,'right');});
+  [[k=>k*Math.log10(2),CA,'2ⁿ 부분집합'],[lf,BAD,'n! 순서']].forEach(([fn,col,l],i)=>{c.strokeStyle=col;c.lineWidth=2;c.beginPath();for(let k=1;k<=30;k++){k>1?c.lineTo(X(k),Y(fn(k))):c.moveTo(X(k),Y(fn(k)));}c.stroke();c.fillStyle=col;c.beginPath();c.arc(X(n),Y(fn(n)),5,0,7);c.fill();T(c,'— '+l,L+6,Tp+6+i*14,col,10,'left','middle','700');});[1,10,20,30].forEach(k=>T(c,String(k),X(k),B+12,'#5a6b85',9));
+  let f=1n;for(let i=2n;i<=BigInt(n);i++)f*=i;const fs=f.toString();$('#exOut').innerHTML=`부분집합 2^${n} = <span class="w">${Math.pow(2,n).toLocaleString()}</span>개\n순서 ${n}! = ${fs.length>15?fs[0]+'.'+fs.slice(1,3)+'×10^'+(fs.length-1):BigInt(fs).toLocaleString('en-US')}${n===20?'  (약 243경)':''}\n<span class="p">하나 늘 때마다 부분집합은 두 배 → 표본으로 어림하거나, 나무 모델은 트리 SHAP으로 빠르고 정확하게</span>`;}
+$('#exN').oninput=exDraw;
+quiz('q2','b',ok=>`<div class="res ${ok?'g':'r'}">${ok?'정답!':'아쉬워요.'} 정답은 <b>약 100만 개</b>. 특성마다 넣거나 빼거나 두 가지 → 2²⁰ = <b>1,048,576</b>개. 20!은 순서까지 세는 경우의 수로 약 2.4 × 10¹⁸(약 243경). 부분집합으로 묶어 계산하면 훨씬 적지만, 백만 개도 많아서 어림 방법이 필요합니다.</div>`);
+
+/* ===== ③ 실험 ===== */
+const FN=['온도','압력','진동','라인'];
+function gen(n,r,s){const pn=[.33,.33,.01,.33],pd=[.02,.02,.94,.02],X=[],Y=[];for(let i=0;i<n;i++){const y=r()<.084?1:0;const p=(y?pd:pn).map(v=>(1-s)*v+s*.25);let u=r(),ln=0;while(ln<3&&u>p[ln]){u-=p[ln];ln++;}X.push([gauss(r)+.3*y,gauss(r),gauss(r)+1.2*y,ln+1]);Y.push(y);}return{X,Y};}
+const feat=(x,useL)=>useL?[1,x[0],x[1],x[2],+(x[3]===1),+(x[3]===2),+(x[3]===3),+(x[3]===4)]:[1,x[0],x[1],x[2]];
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[p][i]))p=k;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let k=i+1;k<n;k++){const f=A[k][i]/A[i][i];for(let j=i;j<n;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i];}return x;}
+function fit(D,useL){const R=D.X.map(x=>feat(x,useL)),d=R[0].length;let w=Array(d).fill(0);for(let it=0;it<30;it++){const g=w.map((v,a)=>a?v:0),H=Array.from({length:d},(_,a)=>Array.from({length:d},(_,b)=>a===b&&a?1:0));
+  R.forEach((x,t)=>{const z=x.reduce((s,v,a)=>s+v*w[a],0),p=1/(1+Math.exp(-z)),e=p-D.Y[t],q=p*(1-p);for(let a=0;a<d;a++){g[a]+=e*x[a];for(let b=0;b<d;b++)H[a][b]+=q*x[a]*x[b];}});H[0][0]+=1e-9;const st=solve(H,g);let mx=0;w=w.map((v,a)=>{mx=Math.max(mx,Math.abs(st[a]));return v-st[a];});if(mx<1e-8)break;}
+  return x=>1/(1+Math.exp(-feat(x,useL).reduce((s,v,a)=>s+v*w[a],0)));}
+function evalM(f,D){let ok=0,tp=0,pos=0,fp=0,fp3=0;D.X.forEach((x,i)=>{const p=f(x)>.5?1:0,y=D.Y[i];if(p===y)ok++;if(y){pos++;if(p)tp++;}else if(p){fp++;if(x[3]===3)fp3++;}});return{acc:ok/D.X.length,rec:pos?tp/pos:0,fp,fp3,base:1-D.Y.reduce((a,b)=>a+b,0)/D.Y.length};}
+const FACT=[1,1,2,6,24];
+function shapley(f,x,BG){const n=4,v=new Float64Array(16);for(let m=0;m<16;m++){let s=0;BG.forEach(b=>{const z=b.slice();for(let i=0;i<n;i++)if(m>>i&1)z[i]=x[i];s+=f(z);});v[m]=s/BG.length;}
+  const phi=Array(n).fill(0);for(let i=0;i<n;i++)for(let m=0;m<16;m++){if(m>>i&1)continue;const k=[0,1,2,3].filter(j=>m>>j&1).length;phi[i]+=FACT[k]*FACT[n-k-1]/FACT[n]*(v[m|1<<i]-v[m]);}return{phi,base:v[0],full:v[15]};}
+let XP=null,useL=1,xpSeed=4;
+function xpRun(){const r=rng(xpSeed*101);const tr=gen(3000,r,0),te=gen(1000,r,0),nw=gen(1000,r,1);const f=fit(tr,useL);const BG=tr.X.slice(0,100);const a=evalM(f,te),b=evalM(f,nw);
+  const ms=[0,0,0,0];const S=nw.X.slice(0,200);S.forEach(x=>{const s=shapley(f,x,BG);s.phi.forEach((p,i)=>ms[i]+=Math.abs(p)/S.length);});
+  let idx=nw.X.findIndex((x,i)=>x[3]===3&&nw.Y[i]===0&&f(x)>.5);if(idx<0)idx=nw.X.findIndex((x,i)=>x[3]===3&&nw.Y[i]===0);const wf=shapley(f,nw.X[idx],BG);
+  XP={f,tr,a,b,ms,wf,x:nw.X[idx],p:f(nw.X[idx])};$('#xpA').textContent=f2(a.acc*100,1)+'%';$('#xpB').textContent=f2(b.acc*100,1)+'%';$('#xpC').textContent=f2(b.rec*100,1)+'%';xpDraw();wfDraw();}
+function xpDraw(){if(!XP)return;const{c,w,h}=prep($('#xpCv'),.5);const L=50,R=w-60,mx=Math.max(...XP.ms,.01)*1.1,bh=(h-40)/4;T(c,'다음 달 데이터 평균 |섀플리 값|',L,10,MU,10,'left');
+  XP.ms.forEach((v,i)=>{const y=24+i*bh;T(c,FN[i],L-6,y+bh/2-4,MU,11,'right');if(i===3&&!useL){T(c,'(뺌)',L+4,y+bh/2-4,'#5a6b85',10,'left');return;}const col=i===3?BAD:i===2?OK:CA;c.fillStyle=col;rr(c,L,y,(R-L)*v/mx,bh-10,4);c.fill();T(c,f2(v,3),L+(R-L)*v/mx+6,y+bh/2-4,FG,11,'left','middle','700');});
+  const b=XP.b;$('#xpMsg').innerHTML=useL?`<div class="res r">시험 데이터 ${f2(XP.a.acc*100,1)}% → 다음 달 <b>${f2(b.acc*100,1)}%</b> (모두 "정상"만 해도 ${f2(b.base*100,1)}%). 오경보 <b>${b.fp}개 중 ${b.fp3}개가 3번 라인</b>. 섀플리 값을 보니 <b>라인 번호</b>가 가장 큽니다 — 진동을 읽는 것보다 "3번 라인이면 불량"이라는 <b>지름길</b>을 배운 것. 정확도 숫자만으로는 절대 몰랐을 일입니다.</div>`:`<div class="res g">라인 번호를 빼고 다시 학습하니 다음 달 <b>${f2(b.acc*100,1)}%</b>, 오경보 <b>${b.fp}개</b>. 이제 <b>진동</b>이 앞에 섭니다 — 진짜 원인을 보는 모델. 시험 점수는 ${f2(XP.a.acc*100,1)}%로 내려갔지만, 현장에서 무너지지 않습니다.</div>`;}
+function wfDraw(){if(!XP)return;const{phi,base}=XP.wf,end=base+phi.reduce((a,b)=>a+b,0);const{c,w,h}=prep($('#wfCv'),.6);const L=56,R=w-14,Tp=10,rh=(h-30)/6,X=v=>L+(R-L)*v;
+  [0,.5,1].forEach(v=>{c.strokeStyle='#1e2633';c.beginPath();c.moveTo(X(v),Tp);c.lineTo(X(v),h-18);c.stroke();T(c,String(v),X(v),h-8,'#5a6b85',9);});
+  let cur=base;T(c,'평균',L-6,Tp+rh/2,MU,10,'right');c.fillStyle='#5a6b85';c.fillRect(X(0),Tp+4,X(base)-X(0),rh-8);T(c,f2(base,3),X(base)+4,Tp+rh/2,FG,10,'left');
+  phi.forEach((p,i)=>{const y=Tp+(i+1)*rh;T(c,FN[i],L-6,y+rh/2,MU,10,'right');if(i===3&&!useL){T(c,'(뺌)',X(cur)+4,y+rh/2,'#5a6b85',10,'left');return;}const x0=X(Math.min(cur,cur+p)),x1=X(Math.max(cur,cur+p));c.fillStyle=p>=0?BAD:CA;c.fillRect(x0,y+4,Math.max(x1-x0,2),rh-8);T(c,(p>=0?'+':'−')+f2(Math.abs(p),3),x1+6,y+rh/2,p>=0?BAD:CA,10,'left','middle','700');cur+=p;});
+  const y=Tp+5*rh;T(c,'예측',L-6,y+rh/2,GO,10,'right','middle','700');c.fillStyle=GO;c.fillRect(X(0),y+4,X(end)-X(0),rh-8);T(c,f2(end,3),X(end)+4,y+rh/2,GO,11,'left','middle','800');
+  const x=XP.x;$('#wfOut').innerHTML=`실제 <span class="o">정상품</span> (라인 ${x[3]}, 진동 ${f2(x[2],2)}, 온도 ${f2(x[0],2)}, 압력 ${f2(x[1],2)})\n${f2(base,3)} ${phi.map((p,i)=>(i===3&&!useL)?'':`${p>=0?'+':'−'} ${f2(Math.abs(p),3)}(${FN[i]})`).join(' ')} = <span class="w">${f2(end,3)}</span>\n모델의 예측 확률 = ${f2(XP.p,3)}  <span class="p"># 더하면 정확히 일치</span>${useL&&XP.p>.5?'\n<span class="e">라인 번호가 확률을 끌어올려 "불량" 판정 — 설명이 오류를 찾아냄</span>':''}`;}
+single('[data-ln]','ln',v=>{useL=+v;xpRun();drDraw();});$('#xpRun').onclick=()=>{xpSeed++;$('#xpRun').disabled=true;setTimeout(()=>{xpRun();drDraw();$('#xpRun').disabled=false;vib(15);},20);};
+const LW={gdpr:'<div class="res y"><b>EU 개인정보 보호 규정(GDPR) 제22조</b> — 법적 효과나 그와 비슷하게 중대한 영향을 주는 결정을 <b>자동화된 처리만으로</b> 받지 않을 권리. 사람의 개입을 요구하고, 의견을 말하고, 결정에 이의를 제기할 수 있어야 합니다. 흔히 <b>설명 요구권</b>이라고 부릅니다.</div>',ai:'<div class="res y"><b>EU 인공지능법(AI Act)</b> — 의료 기기, 자율 주행, 중요 기반 시설 같은 분야의 AI를 <b>고위험</b>으로 묶고, 기록 유지(로그), 투명성과 사용 정보 제공, <b>사람의 감독</b>을 요구합니다.</div>',fac:'<div class="res g">"불량"이라고만 말하는 대신 — <b>"3번 롤러의 진동이 허용치를 넘어 불량으로 판정"</b>. 그러면 라인 전체를 멈추지 않고 해당 부품만 점검할 수 있습니다. 설명은 규제 대응이자 현장의 도구.</div>'};
+single('[data-lw]','lw',v=>{$('#lwBox').innerHTML=LW[v];});
+
+/* ===== ④ ===== */
+function ceDraw(){const T0=+$('#cvT').value;$('#cvTv').textContent=T0;const E=[['엣지',[[8,'추론',OK]]],['클라우드',[[40,'네트워크 왕복',BAD],[5,'추론',OK],[10,'대기',GO]]]];const{c,w,h}=prep($('#ceCv'),.42);const L=60,R=w-14,mx=Math.max(T0,70)*1.1,X=v=>L+(R-L)*v/mx;
+  E.forEach(([n,segs],i)=>{const y=20+i*44;T(c,n,L-8,y+13,MU,11,'right','middle','700');let s=0;segs.forEach(([v,l,col])=>{c.fillStyle=col;c.fillRect(X(s),y,X(s+v)-X(s)-1,26);s+=v;});T(c,s+'ms',X(s)+6,y+13,s<=T0?OK:BAD,11,'left','middle','800');});
+  c.strokeStyle=GO;c.lineWidth=2;c.setLineDash([4,3]);c.beginPath();c.moveTo(X(T0),8);c.lineTo(X(T0),h-12);c.stroke();c.setLineDash([]);T(c,`기판 간격 ${T0}ms`,X(T0)-4,h-6,GO,9,'right','middle','700');T(c,'■ 네트워크 왕복',L,h-6,BAD,9,'left');T(c,'■ 추론',L+78,h-6,OK,9,'left');T(c,'■ 대기',L+118,h-6,GO,9,'left');
+  $('#ceMsg').innerHTML=T0<55?`<div class="res r">간격 ${T0}ms — 클라우드 왕복(약 55ms)으로는 다음 기판이 오기 전에 답하지 못합니다. <b>엣지</b>: 센서 바로 옆 기기에서 판단(지연 아주 짧음, 자원 제한 → 모델을 가볍게). 기록과 재학습은 클라우드에서 — 이렇게 나누기도 합니다.</div>`:`<div class="res g">간격 ${T0}ms — 둘 다 시간 안에 들어옵니다. <b>클라우드</b>: 자원이 넉넉하고 관리가 쉬움, 대신 데이터가 오가는 지연과 보안을 따져야 합니다.</div>`;}
+$('#cvT').oninput=ceDraw;
+function drDraw(){if(!XP)return;const th=+$('#drTh').value/100;$('#drThv').textContent=Math.round(th*100)+'%';const r=rng(xpSeed*7+3),M=[];let f=XP.f,flag=-1,f2m=null;
+  for(let m=1;m<=12;m++){const s=m<=5?0:Math.min(1,(m-5)/4),D=gen(800,r,s),e=evalM(f,D);M.push({m,acc:e.acc,s,D});}
+  M.forEach((o,i)=>{if(flag<0&&o.acc<th)flag=i;});const after=[];if(flag>=0){const g=fit(M[flag].D,useL);for(let i=flag+1;i<12;i++)after.push([i,evalM(g,M[i].D).acc]);}
+  const{c,w,h}=prep($('#drCv'),.55);const L=36,R=w-12,Tp=12,B=h-22,X=i=>L+(R-L)*i/11,Y=v=>B-(B-Tp)*(v-.6)/.42;
+  [.6,.8,1].forEach(v=>{c.strokeStyle='#1e2633';c.beginPath();c.moveTo(L,Y(v));c.lineTo(R,Y(v));c.stroke();T(c,(v*100)+'%',L-4,Y(v),'#5a6b85',9,'right');});
+  c.fillStyle='rgba(255,155,92,.08)';c.fillRect(X(4.5),Tp,R-X(4.5),B-Tp);T(c,'라인 배정 변화',X(8),Tp+8,CB,9,'center','middle','700');
+  c.strokeStyle=GO;c.setLineDash([4,3]);c.beginPath();c.moveTo(L,Y(th));c.lineTo(R,Y(th));c.stroke();c.setLineDash([]);
+  c.strokeStyle=CA;c.lineWidth=2;c.beginPath();M.forEach((o,i)=>i?c.lineTo(X(i),Y(o.acc)):c.moveTo(X(i),Y(o.acc)));c.stroke();M.forEach((o,i)=>{c.fillStyle=i===flag?BAD:CA;c.beginPath();c.arc(X(i),Y(o.acc),i===flag?6:3,0,7);c.fill();T(c,String(o.m),X(i),B+12,'#5a6b85',9);});
+  if(after.length){c.strokeStyle=OK;c.lineWidth=2.5;c.beginPath();c.moveTo(X(flag),Y(M[flag].acc));after.forEach(([i,a])=>c.lineTo(X(i),Y(a)));c.stroke();}
+  T(c,'— 기존 모델',L+4,B-26,CA,10,'left','middle','700');T(c,'— 재학습 모델',L+4,B-12,OK,10,'left','middle','700');
+  $('#drMsg').innerHTML=flag<0?`<div class="res y">기준 ${Math.round(th*100)}% 아래로 떨어진 달이 없습니다. ${useL?'기준을 올려 보세요.':'라인 번호를 뺀 모델은 드리프트에 강합니다.'}</div>`:`<div class="res ${useL?'r':'g'}"><b>${flag+1}월</b>에 정확도 ${f2(M[flag].acc*100,1)}% — 기준 ${Math.round(th*100)}% 아래 → 그달 데이터로 <b>재학습</b>(초록). 이후 평균 ${f2(after.length?after.reduce((s,a)=>s+a[1],0)/after.length*100:0,1)}%.${useL?' 재학습한 모델도 SHAP으로 다시 확인해야 같은 함정에 빠지지 않습니다.':''}</div>`;}
+$('#drTh').oninput=drDraw;
+
+/* 나의 예 */
+const MK='bbxray.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK)||'[]');if(!Array.isArray(mine))mine=[];}catch(e){mine=[];}
+const saveM=()=>{try{localStorage.setItem(MK,JSON.stringify(mine));}catch(e){}};
+function drawMine(){$('#mine').innerHTML=mine.length?mine.map((m,i)=>`<div><span>🔬 ${esc(m)}</span><button data-d="${i}" aria-label="지우기">✕</button></div>`).join(''):'<p class="note">정확도보다 무엇을 보고 맞혔는지가 먼저.</p>';
+  $$('#mine button').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.d,1);saveM();drawMine();});}
+$('#myAdd').onclick=()=>{const v=$('#myIn').value.trim();if(!v)return;mine.unshift(v);mine=mine.slice(0,30);saveM();$('#myIn').value='';drawMine();toast('기록했습니다!');};
+$('#myIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#myAdd').click();});
+
+function redraw(){if(!$('#tab-t1').hidden){hkDraw();wbDraw();}if(!$('#tab-t2').hidden){lmDraw();shDraw();exDraw();}if(!$('#tab-t3').hidden){xpDraw();wfDraw();}if(!$('#tab-t4').hidden){ceDraw();drDraw();}}
+function show(t){$$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));['t1','t2','t3','t4'].forEach(k=>$('#tab-'+k).hidden=k!==t);redraw();window.scrollTo(0,0);}
+$$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(redraw,120);});
+$('#lwBox').innerHTML=LW.gdpr;drawMine();redraw();setTimeout(()=>{xpRun();redraw();},20);
+})();
+</script>
+</body>
+</html>
